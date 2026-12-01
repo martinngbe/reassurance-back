@@ -120,12 +120,12 @@
   .placements-table th:nth-child(8), .placements-table td:nth-child(8) { width: 12%; }
 
   /* --- Largeurs colonnes : Tranches --- */
-  .tranches-table th:nth-child(1), .tranches-table td:nth-child(1) { width: 8%; text-align: center; }
-  .tranches-table th:nth-child(2), .tranches-table td:nth-child(2) { width: 27%; }
-  .tranches-table th:nth-child(3), .tranches-table td:nth-child(3) { width: 15%; }
-  .tranches-table th:nth-child(4), .tranches-table td:nth-child(4) { width: 15%; }
-  .tranches-table th:nth-child(5), .tranches-table td:nth-child(5) { width: 10%; }
-  .tranches-table th:nth-child(6), .tranches-table td:nth-child(6) { width: 25%; }
+  .tranches-table th:nth-child(1), .tranches-table td:nth-child(1) { width: 5%;  text-align: center; }
+  .tranches-table th:nth-child(2), .tranches-table td:nth-child(2) { width: 20%; text-align: right;}
+  .tranches-table th:nth-child(3), .tranches-table td:nth-child(3) { width: 20%; text-align: right;}
+  .tranches-table th:nth-child(4), .tranches-table td:nth-child(4) { width: 20%; text-align: right;}
+  .tranches-table th:nth-child(5), .tranches-table td:nth-child(5) { width: 15%; text-align: center;}
+  .tranches-table th:nth-child(6), .tranches-table td:nth-child(6) { width: 20%; text-align: right;}
 
   /* --- Largeurs colonnes : Échéances PMD --- */
   .echeances-table th:nth-child(1), .echeances-table td:nth-child(1) { width: 8%; text-align: center; }
@@ -423,6 +423,14 @@
                 </tr>
                 {{/each}}
               </tbody>
+              <tfoot>
+                <tr class="table-total">
+                  <td colspan="5" style="text-align:right;">
+                    {{quittance.quittanceTranches.length}} tranche(s) 
+                  </td>                 
+                  <td class="amount">{{totalPrimeTranche}}</td>                  
+                </tr>
+              </tfoot>              
             </table>
             {{else}}
             <p class="empty">Aucune tranche définie</p>
@@ -432,7 +440,7 @@
     </div>
 <!-- Fin de la zone paysage : le reste du document revient en portrait -->
      <footer class="footer">
-        Quittance N° {{quittance.numero}} — Document généré le {{dateGeneration}} — Confidentiel
+        Quittance N° {{quittance.numero}} — Document généré le {{dateGeneration}} — Consultation Interne
       </footer>
  
   </main>

@@ -1,8 +1,11 @@
 import {
   Controller,
+  Param,
+  ParseIntPipe,
+  Post,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { FindManyOptions, IsNull } from 'typeorm';
 import { CrudController } from 'src/common/crud/crud.controller';
 import { RolesGuard } from 'src/auth/guards/roles.guard';
@@ -10,6 +13,7 @@ import { CreateEcheancePmdDto } from 'src/quittances/dto/create-echeance-pmd.dto
 import { UpdateEcheancePmdDto } from 'src/quittances/dto/update-echeance-pmd.dto';
 import { EcheancePmd } from '../entities/echeance-pmd.entity';
 import { EcheancePmdService } from '../services/echeance-pmd.service';
+import { successList } from 'src/common/helper/response.helper';
 
 @ApiTags('Métier Flux Financier - EcheancePmd')
 @Controller('echeance-pmd')
@@ -57,4 +61,18 @@ export class EcheancePmdController extends CrudController<EcheancePmd, CreateEch
             return options;
       }
 
+
+  @Post('generation/:quittanceId/:numeroDuMois')
+  @ApiOperation({ 
+    summary: 'Génère automatiquement les échéance PMD',
+    description: 'Génère automatiquement les échéance PMD'
+  })
+  async genererEcheancesPmd(
+    @Param('quittanceId', ParseIntPipe) quittanceId: number,
+    @Param('numeroDuMois', ParseIntPipe) numeroDuMois: number,
+  ) 
+  {
+    const data = await this.echeancePmdService.genererEcheancesPmd(quittanceId,numeroDuMois)
+    return successList(data) ;
+  }
 }

@@ -66,10 +66,6 @@ async create(dto: CreateQuittanceTrancheDto): Promise<QuittanceTranche> {
   return super.create(data); // ← utilise la méthode parente
 }
 
-
-
-
-
   // ── MISE À JOUR
   async update(id: number, dto: UpdateQuittanceTrancheDto): Promise<QuittanceTranche> {
     const quittanceTranche = await this.quittanceTrancheRepository.findOneOrFail({ where: { id } });
@@ -85,11 +81,25 @@ async create(dto: CreateQuittanceTrancheDto): Promise<QuittanceTranche> {
     //Object.assign(quittanceTranche, this.calculService.appliquer(quittanceTranche));
 
     return this.quittanceTrancheRepository.save(quittanceTranche);
+  }  
+
+  /**
+   * Calcule le cumul des primes de tranche pour une quittance donnée
+   */
+  @LogMethod()
+  async getCumulPrimeTrancheByQuittanceId(quittanceId: number): Promise<Decimal> {
+    const result = await this.quittanceTrancheRepository
+      .createQueryBuilder('qt')
+      .select('SUM(qt.primeTranche)', 'cumul')
+      .where('qt.quittanceId = :quittanceId', { quittanceId })
+      // 👇 Décommentez la ligne suivante si vous souhaitez exclure les tranches annulées du cumul
+      .andWhere('qt.isAnnule = :isAnnule', { isAnnule: false }) 
+      .getRawOne();
+
+    // Le résultat brut de SUM() (string ou number) est converti en Decimal
+    return new Decimal(result?.cumul ?? 0);
   }
 
 
-
-
-     
 
 }

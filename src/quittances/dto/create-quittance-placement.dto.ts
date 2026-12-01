@@ -3,8 +3,12 @@ import Decimal from 'decimal.js';
 import { Exclude } from 'class-transformer';
 export class CreateQuittancePlacementDto {
   @IsInt()
-  @IsNotEmpty()
+  @IsOptional()
   quittanceId!: number;
+
+   @IsInt()
+  @IsOptional()
+  quittanceTrancheId!: number;
 
   @IsInt()
   @IsNotEmpty()

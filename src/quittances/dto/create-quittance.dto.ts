@@ -89,14 +89,7 @@ export class CreateQuittanceDto {
   @IsOptional()
   tauxAccepte: number=0;
 
-  //@IsNumber()
-  //@IsOptional()
-  //tauxCession: number = 0;
-
-  //@IsNumber()
-  //@IsOptional()
-  //tauxRetention: number = 0;
-
+ 
 
   @IsNumber()
   @IsOptional()
@@ -115,8 +108,6 @@ export class CreateQuittanceDto {
   @IsOptional()
   primeBrute: number=0;
 
-  // @IsNumber()
-  // primeNette: number=0;
 
   @IsNumber()
   @IsOptional()
@@ -159,15 +150,5 @@ export class CreateQuittanceDto {
   @Exclude()
   primeAcceptee?: any;
 
-  // @Exclude()
-  // commissionFixe?: any;
 
-  // @Exclude()
-  // formuleVersion?: any;
-
-  // @Exclude()
-  // calculeLe?: any;
-
-  // @Exclude()
-  // estEmise?: any;
 }

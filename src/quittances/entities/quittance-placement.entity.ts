@@ -10,13 +10,14 @@ import { SinistreQuittance } from 'src/sinistres/entities/sinistre-quittance.ent
 import Decimal from 'decimal.js';
 import { DecimalTransformer } from 'src/common/transformers/decimal.transformer';
 import { NaturePlacement } from 'src/referentiel/entities/nature-placement.entity';
+import { QuittanceTranche } from './quittance-tranche.entity';
 
 /**
  * Rétroplacement d'une quittance vers un autre réassureur ("autres
  * réassureurs" dans le diagramme), avec le taux de placement appliqué.
  */
 @Entity('quittance_placement')
-@Unique(['quittanceId','acteurId','naturePlacementId'])
+@Unique(['quittanceId','acteurId','naturePlacementId', 'quittanceTrancheId'])
 export class QuittancePlacement extends BaseEntity {
 
  @Column({nullable:true , unique: true, update: false})
@@ -77,6 +78,16 @@ export class QuittancePlacement extends BaseEntity {
   quittance!: Quittance;
   @Column({ name: 'quittance_id' })
   quittanceId!: number;
+
+
+    ///////////////// RELATION
+  @ManyToOne(() => QuittanceTranche , { eager:false, onDelete:'CASCADE' })
+  @JoinColumn({ name: 'quittance_tranche_id' })
+  quittanceTranche!: QuittanceTranche;
+  @Column({ name: 'quittance_tranche_id' , nullable:true })
+  quittanceTrancheId!: number;
+
+
 
   @ManyToOne(() => Acteur , { eager:true})
   @JoinColumn({ name: 'acteur_id' })

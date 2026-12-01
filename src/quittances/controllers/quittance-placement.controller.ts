@@ -40,6 +40,10 @@ CreateQuittancePlacementDto, UpdateQuittancePlacementDto> {
        if (query.quittanceId) {
         baseWhere.quittance = { id: parseInt(query.quittanceId, 10) };
       }
+      if (query.quittanceTrancheId) {
+        baseWhere.quittanceTranche = { id: parseInt(query.quittanceTrancheId, 10) };
+      }
+
       options.where = baseWhere;
       console.log("options:", options);
       
@@ -68,15 +72,21 @@ CreateQuittancePlacementDto, UpdateQuittancePlacementDto> {
   }
 
 
-  @Post('cession-legale/:quittanceId/:cessionLegaleId')
+  @Post('cession-legale/:quittanceId/:quittanceTrancheId/:cessionLegaleId')
   @ApiOperation({ 
     summary: 'Exécute une cession légale au placement',
     description: 'Puis retourne le placement'
   })
   async executeCessionLegale(
     @Param('quittanceId', ParseIntPipe) quittanceId: number,
+    @Param('quittanceTrancheId', ParseIntPipe) quittanceTrancheId: number,
     @Param('cessionLegaleId', ParseIntPipe) cessionLegaleId: number,
   ) {
-    return this.quittancePlacementService.executeCessionLegale(quittanceId,cessionLegaleId);
+    // quittanceTrancheId===0 ce placement ne provient pas de QuittanceTranche
+    // En XS seule QuittanceTranche porte les placements
+    return this.quittancePlacementService.executeCessionLegale(
+      quittanceId,
+      quittanceTrancheId===0?null:quittanceTrancheId,
+      cessionLegaleId);
   }
 }

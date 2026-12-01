@@ -19,33 +19,45 @@ CreateQuittanceTrancheDto, UpdateQuittanceTrancheDto> {
   {  super(quittanceTrancheService);}
 
  
-   // les quittanceCessions seront affichées par ordre de la plus récentes
-   protected buildOptions(query: any): FindManyOptions<QuittanceTranche> {
-          const baseSort: any = {createdAt: 'ASC'};// Tri par défaut
-             const options: FindManyOptions<QuittanceTranche> = {
-               where: {},
-               order: {}, 
-             };
-  
-      if( query.sortKey && query.sortDirection){          
-          options.order ={ [query.sortKey]: `${query.sortDirection}`}
-      }else {
-        options.order = baseSort
-      }
-  
-      // 3. Filtres exacts (AND)
-      const baseWhere: any = {};
-      // filtre sur un champs spécifique; Tableau de conditions
-       if (query.quittanceId) {
-        baseWhere.quittance = { id: parseInt(query.quittanceId, 10) };
-      }
-      options.where = baseWhere;
-      console.log("options:", options);
-      
-          
-      return options;
+    // les quittanceCessions seront affichées par ordre de la plus récentes
+    protected buildOptions(query: any): FindManyOptions<QuittanceTranche> {
+            const baseSort: any = {createdAt: 'ASC'};// Tri par défaut
+              const options: FindManyOptions<QuittanceTranche> = {
+                where: {},
+                order: {}, 
+              };
+    
+        if( query.sortKey && query.sortDirection){          
+            options.order ={ [query.sortKey]: `${query.sortDirection}`}
+        }else {
+          options.order = baseSort
+        }
+    
+        // 3. Filtres exacts (AND)
+        const baseWhere: any = {};
+        // filtre sur un champs spécifique; Tableau de conditions
+        if (query.quittanceId) {
+          baseWhere.quittance = { id: parseInt(query.quittanceId, 10) };
+        }
+        options.where = baseWhere;
+        console.log("options:", options);
+        
+            
+        return options;
     }
   
+  
 
+    @Get('cumul-prime/:quittanceId')
+    @ApiOperation({ 
+      summary: 'Récupère le cumul des primes d\'une quittance tranche',
+      description: 'Retourne le cumul actuel et le disponible'
+    })
+    async getCumulPrimeTrancheByQuittanceId(
+      @Param('quittanceId', ParseIntPipe) quittanceId: number,
+    ) 
+    {
+      return this.quittanceTrancheService.getCumulPrimeTrancheByQuittanceId(quittanceId);
+    }
 
 }

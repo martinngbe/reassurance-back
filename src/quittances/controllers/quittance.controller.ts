@@ -92,7 +92,17 @@ export class QuittanceController extends CrudController<Quittance, CreateQuittan
         // Conversion de la valeur (string depuis l'URL) en booléen
         baseWhere.police.natureOffre.isProportionnelle = query.isProportionnelle === 'true' || query.isProportionnelle === true;
       }
-
+      // NOUVEAU : Filtrage sur isXs de la NatureOffre associée à la Police
+      if (query.isXs !== undefined) {
+        if (!baseWhere.police) {
+          baseWhere.police = {};
+        }
+        if (!baseWhere.police.natureOffre) {
+          baseWhere.police.natureOffre = {};
+        }
+        // Conversion de la valeur (string depuis l'URL) en booléen
+        baseWhere.police.natureOffre.isXs = query.isXs === 'true' || query.isXs === true;
+      }
       // ✅ NOUVEAU : Filtrage sur la Campagne (basé sur la dateEffet)
     if (query.campagneId) {
       const campagneId = parseInt(query.campagneId, 10);
@@ -103,9 +113,6 @@ export class QuittanceController extends CrudController<Quittance, CreateQuittan
         { campagneId },
       );
     }
-
-
-
 
       // 5. Filtre de recherche globale (LIKE avec OR)
       if (query.search && this.SEARCHABLE_FIELDS.length > 0) {

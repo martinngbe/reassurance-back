@@ -1,5 +1,5 @@
 // quittancePlacement.service.ts
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Transactional, TransactionHost } from '@nestjs-cls/transactional';
@@ -10,7 +10,7 @@ import { CreateQuittancePlacementDto } from '../dto/create-quittance-placement.d
 import { UpdateQuittancePlacementDto } from '../dto/update-quittance-placement.dto';
 import Decimal from 'decimal.js';
 import { Quittance } from '../entities/quittance.entity';
-import { failure } from 'src/common/helper/response.helper';
+import { failure, success } from 'src/common/helper/response.helper';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import { SeriesService } from 'src/series/series.service';
 import { LogMethod } from 'src/common/decorateur/log-method.decorator';
@@ -18,6 +18,7 @@ import { buildContextFromFlags, EntityType } from 'src/series';
 import { fail } from 'node:assert';
 import { CessionLegale } from 'src/referentiel/entities/cession-legale.entity';
 import { NaturePlacement } from 'src/referentiel/entities/nature-placement.entity';
+import { QuittanceTranche } from '../entities/quittance-tranche.entity';
 
 @Injectable()
 export class QuittancePlacementService extends CrudService<QuittancePlacement> {
@@ -26,6 +27,8 @@ export class QuittancePlacementService extends CrudService<QuittancePlacement> {
     private readonly  quittancePlacementRepository: Repository<QuittancePlacement>,
     @InjectRepository(Quittance)
     private readonly quittanceRepository: Repository<Quittance>,
+    @InjectRepository(QuittanceTranche)
+    private readonly quittanceTrancheRepository: Repository<QuittanceTranche>,    
     @InjectRepository(CessionLegale)
     private readonly cessionLegaleRepository: Repository<CessionLegale>,
     @InjectRepository(NaturePlacement)
@@ -43,32 +46,41 @@ export class QuittancePlacementService extends CrudService<QuittancePlacement> {
 async create(dto: CreateQuittancePlacementDto): Promise<QuittancePlacement> {
   console.log(' _____________________________________ ')
   console.log('     QuittancePlacementService.create ')
+  console.log('     CREATION NOUVEAU QUITTANCE_PLACEMENT ')
   console.log(' _____________________________________ ')
-    
+  console.log('    dto:',dto)  
   const tx = this.txHost.tx;
   /////////////////////////////////////////////////////////////
   ////   Process de numérotation de la QuittancePlacement
   /////////////////////////////////////////////////////////////
+  console.log('     Process de numérotation de la QuittancePlacement ')
   // 1. Validation : quittanceId obligatoire
   if (!dto.quittanceId) {
-    throw new NotFoundException(failure('Le champ quittanceId est obligatoire'));
+    throw new NotFoundException(failure(`Le champ quittanceId ${dto.quittanceId} est introuvable`));
   }
-  // 2. Charger la Quittance avec sa Police (relation eager)
-  const quittance = await tx.getRepository(Quittance).findOne({
+
+   const quittance = await  tx.getRepository(Quittance).findOne({
     where: { id: dto.quittanceId },
     relations: { police: true },
     loadEagerRelations: false,
-  });
-
-  if (!quittance) {
-      throw new NotFoundException(failure(`Quittance ${dto.quittanceId} introuvable`));
+  }) 
+  if (!quittance ) {
+      throw new NotFoundException(failure(`La Quittance dont le ID est: ${dto.quittanceId} est inexistante `));
   }
- console.log('     quittance:',quittance)
-  if (!quittance.police) {
+  if ( !quittance.police) {
         throw new NotFoundException(failure(
           `La Quittance ${dto.quittanceId} n'a pas de Police associée`),
         );
   }
+   // 2. Charger la Quittance avec sa Police (relation eager)
+   // si quittanceTrancheId existe, on la charge avec la quittance liée
+   console.log(' On vérifie si  dto.quittanceTrancheId existe: ', dto.quittanceTrancheId)
+   const quittanceTranche = dto.quittanceTrancheId? await tx.getRepository(QuittanceTranche).findOne({
+    where: { id: dto.quittanceTrancheId },
+  }) : null
+
+  console.log('     dto.quittanceTrancheId:',dto.quittanceTrancheId)
+  console.log('     quittanceTranche:',quittanceTranche)
   // 3. Déduire le contexte depuis la Police parente
   const serieContext = buildContextFromFlags(
     quittance.police.isCession,
@@ -83,9 +95,11 @@ async create(dto: CreateQuittancePlacementDto): Promise<QuittancePlacement> {
   ////    FIN
   /////////////////////////////////////////////////////////////
   //// 1. Validation métier AVANT calcul 
-  console.log('      Validation métier AVANT calcul  dto:',dto) 
+  console.log('      Validation métier AVANT calcul  dto:',dto)
+  console.log('      dto.tauxCession:',dto.tauxCession)  
   await this.validerTauxCession(
       dto.quittanceId,
+      dto.quittanceTrancheId,
       new Decimal(dto.tauxCession),
     );
 
@@ -97,7 +111,10 @@ async create(dto: CreateQuittancePlacementDto): Promise<QuittancePlacement> {
 }
 // ── MISE À JOUR : recalcul + verrou si émise ──────────────
 async update(id: number, dto: UpdateQuittancePlacementDto): Promise<QuittancePlacement> {
-  const quittancePlacement = await this.quittancePlacementRepository.findOneOrFail({ where: { id } });
+  const quittancePlacement = await this.quittancePlacementRepository
+  .findOneOrFail({ 
+    where: { id }
+  });
   console.log(' ______ QuittancePlacementService.update _____ ')
   console.log(' dto :',dto)
   console.log(' quittancePlacement :',quittancePlacement)
@@ -107,6 +124,7 @@ async update(id: number, dto: UpdateQuittancePlacementDto): Promise<QuittancePla
   if (dto.tauxCession !== undefined) {
     await this.validerTauxCession(
       quittancePlacement.quittanceId,
+      quittancePlacement.quittanceTrancheId,
       new Decimal(dto.tauxCession),
       id, // ← important : exclure l'ancien taux de ce placement
     );
@@ -183,46 +201,90 @@ simuler(dto: Partial<QuittancePlacement>): Partial<QuittancePlacement> {
   return this.calculService.calculer(dto);
 }
 
-// ── VALIDATION MÉTIER ─────────────────────────────────────
-/**
- * Vérifie que le cumul des taux de cession ne dépasse pas le taux accepté
- */
-@LogMethod()
-private async validerTauxCession(
-  quittanceId: number,
-  nouveauTaux: Decimal,
-  placementIdExistant?: number,
-): Promise<void> {
-  // Charger la quittance avec ses placements (eager:true déjà configuré)
-  const quittance = await this.quittanceRepository.findOne({
-    where: { id: quittanceId },
-    relations: { police: { natureOffre: true } }, // 👈 Ajout de natureOffre
-    loadEagerRelations: false,
-  });
+  // ── VALIDATION MÉTIER ─────────────────────────────────────
+  /**
+   * Vérifie que le cumul des taux de cession ne dépasse pas le taux accepté
+   */
+  @LogMethod()
+  private async validerTauxCession(
+    quittanceId: number,
+    quittanceTrancheId: number | null,
+    nouveauTaux: Decimal,
+    placementIdExistant?: number,
+  ): Promise<void> {
+      console.log(' _____________________________________ ')
+      console.log('     QuittancePlacementService.validerTauxCession ')
+      console.log(' _____________________________________ ')
+      console.log('     quittanceId: ',quittanceId)
+      console.log('     quittanceTrancheId: ',quittanceTrancheId)
+      console.log('     nouveauTaux: ',nouveauTaux)
+      console.log('     placementIdExistant: ',placementIdExistant)
+      console.log(' _____________________________________ ')
+   
+    // Charger la quittance avec ses placements (eager:true déjà configuré)
+    console.log('     LECTURE QUITTANCE :',quittanceId)
+    const quittance = await this.quittanceRepository.findOne({
+      where: { id: quittanceId  },
+      relations: { police: { natureOffre: true } }, // 👈 Ajout de natureOffre
+      loadEagerRelations: false,
+    });
 
-  if (!quittance) {
-    throw new NotFoundException(failure(`Quittance ${quittanceId} introuvable`) );
+    if (!quittance) {
+      throw new NotFoundException(failure(`Quittance ${quittanceId} introuvable`) );
+    }
+    console.log('     LECTURE QUITTANCE TRANCHE quittanceTrancheId:',quittanceTrancheId)
+    const quittanceTranche =quittanceTrancheId? await this.quittanceTrancheRepository.findOne({
+      where: { id: quittanceTrancheId  },
+      relations: { quittancePlacements: true }, // 👈 Ajout de 
+      loadEagerRelations: false,
+    }): null;
+    const isProportionnelle = quittance.police.natureOffre.isProportionnelle
+    const isQuittanceXs = quittance.police.natureOffre.isXs
+    console.log(' -->--->--->---->')
+    console.log('     isQuittanceXs:',isQuittanceXs)
+    console.log('     isProportionnelle:',isProportionnelle)
+    console.log('     quittanceTrancheId:',quittanceTrancheId)
+    console.log('     QUITTANCE TRANCHE NB PLACEMENT:',quittanceTranche?.quittancePlacements.length)
+    console.log('     EN CAS DE NOUVEAU PLACEMENT, NB PLACEMENT DOIT ÊTRE EGALE À ZÉRO:')
+    console.log('     quittanceTranche:',quittanceTranche)
+    // Calculer le cumul actuel (hors placements annulés)
+    const cumulActuel = quittanceTranche ?
+    (quittanceTranche.quittancePlacements || [])
+      .filter((p) => !p.isAnnule && p.id !== placementIdExistant)
+      .reduce((acc, p) => acc.plus(p.tauxCession), new Decimal(0))
+
+    :
+    (quittance.quittancePlacements || [])
+      .filter((p) => !p.isAnnule && p.id !== placementIdExistant)
+      .reduce((acc, p) => acc.plus(p.tauxCession), new Decimal(0));
+
+    console.log('  quittancePlacements   cumulActuel:',cumulActuel)
+    console.log('     EN CAS DE NOUVEAU PLACEMENT, CUMUL_ACTUEL DOIT ÊTRE EGALE À ZÉRO:')
+    console.log('  nouveauTaux:',nouveauTaux)  
+    const nouveauCumul = cumulActuel.plus(nouveauTaux);
+    console.log('     nouveauCumul:',nouveauCumul)
+   
+    
+    // les quittances proportionnelles on un tauxAccepte !=0 ET un tauxCession
+    // ce qui n'est pas le cas des quittances non proportionnelles
+    // Donc par defaut tauxAccepte sera égal à 100%
+    const tauxAccepte = isProportionnelle?quittance.tauxAccepte :  100.00
+    if (nouveauCumul.gt(tauxAccepte) && isProportionnelle) {
+      throw new BadRequestException( failure(
+        `Le cumul des taux de cession (${nouveauCumul.toFixed(4)}%) ` +
+        `dépasse le taux accepté (${tauxAccepte.toFixed(4)}%). ` +
+        `Cumul actuel : ${cumulActuel.toFixed(4)}%, taux demandé : ${nouveauTaux.toFixed(4)}%`, )
+      );
+    }
+    
+    if(nouveauCumul.gt(100) && isQuittanceXs){
+     throw new BadRequestException( failure(
+        `Le cumul des taux de cession (${nouveauCumul.toFixed(4)}%) ` +
+        `dépasse 100%). ` +
+        `Cumul actuel : ${cumulActuel.toFixed(4)}%, taux demandé : ${nouveauTaux.toFixed(4)}%`, )
+      );      
+    }
   }
-
-  // Calculer le cumul actuel (hors placements annulés)
-  const cumulActuel = (quittance.quittancePlacements || [])
-    .filter((p) => !p.isAnnule && p.id !== placementIdExistant)
-    .reduce((acc, p) => acc.plus(p.tauxCession), new Decimal(0));
-
-  const nouveauCumul = cumulActuel.plus(nouveauTaux);
-  const isProportionnelle = quittance.police.natureOffre.isProportionnelle
-  // les quittances proportionnelles on un tauxAccepte !=0 ET un tauxCession
-  // ce qui n'est pas le cas des quittances non proportionnelles
-  // Donc par defaut tauxAccepte sera égal à 100%
-  const tauxAccepte = isProportionnelle?quittance.tauxAccepte : 100.00
-  if (nouveauCumul.gt(tauxAccepte)) {
-    throw new BadRequestException( failure(
-      `Le cumul des taux de cession (${nouveauCumul.toFixed(4)}%) ` +
-      `dépasse le taux accepté (${tauxAccepte.toFixed(4)}%). ` +
-      `Cumul actuel : ${cumulActuel.toFixed(4)}%, taux demandé : ${nouveauTaux.toFixed(4)}%`, )
-    );
-  }
-}
 
   /**
    * Retourne le cumul des taux de cession et le disponible pour une quittance.
@@ -282,7 +344,11 @@ private async validerTauxCession(
 
  @Transactional()
  @LogMethod()
-  async executeCessionLegale(quittanceId: number , cessionLegaleId : number): Promise<QuittancePlacement>{
+  async executeCessionLegale(
+    quittanceId: number , 
+    quittanceTrancheId: number | null , 
+    cessionLegaleId : number
+  ): Promise<QuittancePlacement>{
     console.log(' _____________________________________ ')
     console.log('     QuittancePlacementService.executeCessionLegale ')
     console.log(' _____________________________________ ')
@@ -295,6 +361,7 @@ private async validerTauxCession(
     if (!quittance) {
       throw new NotFoundException(failure(`Quittance ${quittanceId} introuvable`) );
     }
+    console.log('    quittanceId:',quittanceId)
     console.log('    quittance:',quittance)
      // lecture de la cession legale 
     const cessionLegale = await this.cessionLegaleRepository.findOne({
@@ -315,22 +382,46 @@ private async validerTauxCession(
     }
 
     // Vérifions si cet placement existe déjà
-    console.log('>>>>     Vérifions si cet placement existe déjà')
-    const isPlacementExiste = await this.quittancePlacementRepository.existsBy(
-      {
-       quittanceId : quittance.id,
-       acteurId : cessionLegale.acteurId,
-       naturePlacementId : naturePlacement.id
-      }
-    )
-     console.log('>>>>    isPlacementExiste:',isPlacementExiste)
-    if(isPlacementExiste){
-        throw new BadRequestException(failure(`Ce Placement légale existe déjà ... `) );
-    }
+    console.log('>>>>     Vérifions si cet placement existe déjà avec ces conditions :')
+    console.log('quittance.id:',quittance.id)
+    console.log('acteurId:',cessionLegale.acteurId)
+    console.log('naturePlacementId:',naturePlacement.id)
+    console.log('quittanceTrancheId:',quittanceTrancheId)
+    // en Xs la sécurité est sur QuittanceTranche
+    // en Xs Une QuittanceTranche peut être cédée à un ou plusieurs acteurs
+    // Donc si quittanceTrancheId existe alors cet placement s'appuie sur QuittanceTranche
+    const placementExistant = await this.quittancePlacementRepository.findOneBy({
+      quittanceId: quittance.id,
+      ...(quittanceTrancheId ? { quittanceTrancheId } : {}),
+      acteurId: cessionLegale.acteurId,
+      naturePlacementId: naturePlacement.id,
+    });
 
-    console.log('    naturePlacement:',naturePlacement)
+    if (placementExistant) {
+      throw new ConflictException({
+        message: `Un placement existe déjà pour cette quittance (ID: ${placementExistant.id}).`,
+        placement: placementExistant,
+      });
+    }  
+    // const isPlacementExiste = await this.quittancePlacementRepository.existsBy(
+    //   {
+    //    quittanceId : quittance.id,
+    //    ...(quittanceTrancheId ? { quittanceTrancheId } : {}),
+    //    acteurId : cessionLegale.acteurId,
+    //    naturePlacementId : naturePlacement.id
+    //   }
+    // )
+    //  console.log('>>>>    isPlacementExiste:',isPlacementExiste)
+    // if(isPlacementExiste){
+    //     throw new BadRequestException(failure(`Ce Placement légale existe déjà ... `) );
+    //    
+    //}
+     console.log("PLACEMENT LEGAL INEXISTANT DANS QUITTANCE_PLACEMENT POUR POUR quittanceTrancheId.")
+    console.log(">>>>    Le placeemnt n'existe pas. Donc on continue. On va le créer")
+    //console.log('    naturePlacement:',naturePlacement)
     const quittancePlacement = this.quittancePlacementRepository.create({
-      quittanceId : quittance.id,     
+      quittanceId : quittance.id, 
+      ...(quittanceTrancheId ? { quittanceTrancheId } : {}),    
       primeBrute : quittance.primeBrute,   
       estimationPrime : quittance.estimationPrime,   
       tauxCession:   cessionLegale.taux,   // TODO taux 
@@ -341,7 +432,8 @@ private async validerTauxCession(
       naturePlacementId:naturePlacement.id,
     });
 
-    console.log('  quittancePlacement:',quittancePlacement)
+    console.log('  quittancePlacement objet crée:',quittancePlacement)
+    console.log('  On lance la procédure de création save"')
     console.log(' _____________________________________ ')
     return  this.create(quittancePlacement)
   }

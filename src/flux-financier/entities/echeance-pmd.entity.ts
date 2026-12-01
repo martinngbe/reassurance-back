@@ -12,9 +12,12 @@ import { Devise } from 'src/referentiel/entities/devise.entity';
 @Entity('echeance_pmd')
 export class EcheancePmd extends BaseEntity {
  
+  // Contient le N° de l'échéance. Utilie pour un affichage par numeroTranche
   @Column({ name: 'numero_tranche' , nullable:true })
   numeroTranche: number=0;
 
+  // Champ non obligatoire. Juste pour affichage 
+  // exemple : Période N° 1 
   @Column({ name: 'periode'  , nullable:true })
   periode!: string;
 
@@ -29,8 +32,6 @@ export class EcheancePmd extends BaseEntity {
   @Column({ name: 'prime', type: 'decimal', precision: 18, scale: 5, default: '0', transformer: new DecimalTransformer() })
   prime: Decimal = new Decimal(0);
 
-  // @Column({ name: 'is_placement', default: false })
-  // isPlacement: boolean=false;
 
   @Column({ name: 'is_annule', default: false })
   isAnnule: boolean=false;
@@ -58,13 +59,6 @@ export class EcheancePmd extends BaseEntity {
   quittancePlacement?: QuittancePlacement;
   @Column({ name: 'quittance_placement_id', nullable: true })
   quittancePlacementId?: number;
-
-  // @ManyToOne(() => Acteur)
-  // @JoinColumn({ name: 'acteur_id' })
-  // acteur!: Acteur;
-  // @Column({ name: 'acteur_id' })
-  // acteurId!: number;
-
 
   @OneToMany(() => NoteDebitCredit, (b) => b.echeancePmd)
   notesDebitCredit!: NoteDebitCredit[];

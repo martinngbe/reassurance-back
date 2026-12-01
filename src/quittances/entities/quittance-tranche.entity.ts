@@ -3,6 +3,7 @@ import { BaseEntity } from '../../common/entities/base.entity';
 import { Quittance } from './quittance.entity';
 import Decimal from 'decimal.js';
 import { DecimalTransformer } from 'src/common/transformers/decimal.transformer';
+import { QuittancePlacement } from './quittance-placement.entity';
 
 /**
  * Tranche de repartition des primes * 
@@ -60,6 +61,10 @@ export class QuittanceTranche extends BaseEntity {
   @Column({ name: 'quittance_id' })
   quittanceId!: number;
 
+  // la liste des placements d'une quittanceTranche
+   // on charge cette liste automatiquement
+  @OneToMany(() => QuittancePlacement, (sa) => sa.quittanceTranche )
+  quittancePlacements!: QuittancePlacement[];
 
 
  

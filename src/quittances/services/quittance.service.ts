@@ -129,6 +129,9 @@ async create(dto: CreateQuittanceDto): Promise<Quittance> {
     // 2. Calculer les totaux pour le tfoot de la table placements
     const totalEstimationPrime = quittance.quittancePlacements
       .reduce((sum, p) => sum.plus(p.estimationPrime), new Decimal(0));
+    
+    const totalPrimeTranche = quittance.quittanceTranches
+      .reduce((sum, p) => sum.plus(p.primeTranche), new Decimal(0));  
 
     const totalPrimeCedee = quittance.quittancePlacements
       .reduce((sum, p) => sum.plus(p.primeCedee), new Decimal(0));
@@ -137,6 +140,7 @@ async create(dto: CreateQuittanceDto): Promise<Quittance> {
       .reduce((sum, p) => sum.plus(p.primeNette), new Decimal(0));
     console.log(' ___________') 
     console.log(' totalEstimationPrime:',totalEstimationPrime) 
+    console.log(' totalPrimeTranche:',totalPrimeTranche) 
     console.log(' totalPrimeCedee:',totalPrimeCedee) 
     console.log(' totalPrimeNette:',totalPrimeNette) 
     console.log(' ___________') 
@@ -227,6 +231,7 @@ async create(dto: CreateQuittanceDto): Promise<Quittance> {
       isXs,
       // -----
       totalEstimationPrime: formatDecimal(totalEstimationPrime),
+      totalPrimeTranche: formatDecimal(totalPrimeTranche),
       totalPrimeCedee: formatDecimal(totalPrimeCedee),
       totalPrimeNette: formatDecimal(totalPrimeNette),
       dateGeneration: new Date().toLocaleDateString('fr-FR'),

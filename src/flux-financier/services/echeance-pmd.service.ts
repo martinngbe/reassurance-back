@@ -1,5 +1,5 @@
 // echeance-pmd.service.ts
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CrudService } from '../../common/crud/crud.service';
@@ -69,5 +69,118 @@ export class EcheancePmdService extends CrudService<EcheancePmd> {
     if (sumPrime.greaterThan(maxPrime)) {
       throw new BadRequestException(failure(`Le cumul des primes (${sumPrime.toFixed(2)}) dépasse l'estimation de prime (${maxPrime.toFixed(2)}).`));
     }
+  }
+
+
+
+  /**
+   * Génère automatiquement les échéances PMD pour une quittance donnée.
+   * Chaque échéance tombe le 1er du mois, réparties proportionnellement sur l'année.
+   *
+   * @param numeroDuMois Mois de la 1ère échéance (1 = janvier, 12 = décembre)
+   * @param quittanceId  ID de la quittance
+   * @returns Les échéances créées
+   */
+
+  async genererEcheancesPmd(   
+    quittanceId: number,
+     numeroDuMois: number,
+  ): Promise<EcheancePmd[]> {
+    // 1. Validation du mois
+    if (numeroDuMois < 1 || numeroDuMois > 12) {
+      throw new BadRequestException(failure('Le numéro du mois doit être compris entre 1 et 12.'));
+    }
+
+    // 2. Récupération de la Quittance avec ses tranches
+    const quittance = await this.quittanceRepo.findOne({
+      where: { id: quittanceId },
+      relations: ['quittanceTranches'],
+    });
+
+    if (!quittance) {
+      throw new NotFoundException(failure(`La quittance avec l'ID ${quittanceId} est introuvable.`));
+    }
+
+    // Note: J'ai remis 'nombreEcheancePmd' selon votre première description.
+    const nombreEcheance = quittance.nombreEcheancePmd ; 
+    
+    if (!nombreEcheance || nombreEcheance <= 0) {
+      throw new BadRequestException(
+        failure(`Le nombre d'échéances PMD de la quittance ${quittanceId} est invalide.`),
+      );
+    }
+
+    // 3. Calcul de la prime totale (cumul des primeTranche) AVEC DECIMAL
+    let totalPrimeDecimal = new Decimal(0);
+    for (const t of quittance.quittanceTranches) {
+      totalPrimeDecimal = totalPrimeDecimal.plus(t.primeTranche);
+    }
+
+    if (totalPrimeDecimal.lte(0)) { // lte = Less Than or Equal
+      throw new BadRequestException(
+        failure(`La prime totale de la quittance ${quittanceId} est nulle ou négative.`),
+      );
+    }
+
+    // 4. Suppression des anciennes échéances pour régénération propre
+    await this.repository.delete({ quittance: { id: quittanceId } });
+
+    // 5. Préparation des calculs avec Decimal
+    const nombreEcheanceDecimal = new Decimal(nombreEcheance);
+    
+    // Division et arrondi financier standard (ROUND_HALF_UP) à 2 décimales
+    const montantBase = totalPrimeDecimal
+      .div(nombreEcheanceDecimal)
+      .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+      
+    const intervalleMois = 12 / nombreEcheance;
+   // const anneeDepart = new Date().getFullYear(); // Ou quittance.dateEffet.getFullYear()
+   const anneeDepart = quittance.dateEffet ? quittance.dateEffet.getFullYear() :  new Date().getFullYear();
+
+    const echeancesToSave: EcheancePmd[] = [];
+    let montantCumule = new Decimal(0);
+
+    // 6. Génération des échéances
+    for (let i = 0; i < nombreEcheance; i++) {
+      // --- CALCUL DE LA DATE ---
+      const decalage = Math.round(i * intervalleMois);
+      const moisTotal = (numeroDuMois - 1) + decalage;
+      const anneeCalculee = anneeDepart + Math.floor(moisTotal / 12);
+      const moisCalcule = (moisTotal % 12) + 1; // 1 à 12
+
+      const dateEcheance = new Date(anneeCalculee, moisCalcule - 1, 1, 0, 0, 0, 0);
+
+      // --- CALCUL DU MONTANT AVEC DECIMAL ---
+      let montantEcheance: Decimal;
+      
+      if (i === nombreEcheance - 1) {
+        // La dernière échéance absorbe l'écart d'arrondi : Total - Cumul
+        montantEcheance = totalPrimeDecimal
+          .minus(montantCumule)
+          .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+      } else {
+        montantEcheance = montantBase;
+        montantCumule = montantCumule.plus(montantBase); // Addition Decimal, pas '+'
+      }
+
+      // --- CRÉATION DE L'ENTITÉ ---
+      const nouvelleEcheance = new EcheancePmd();
+      nouvelleEcheance.quittanceId = quittance.id;
+      nouvelleEcheance.dateEcheance = dateEcheance;
+      
+      // ⚠️ IMPORTANT TYPEORM : 
+      // Selon la définition de votre entité, TypeORM attend souvent un 'number' ou un 'string' 
+      // pour les colonnes de type 'decimal' ou 'numeric'. 
+      // Utilisez .toNumber() ou .toString() pour éviter les erreurs de sérialisation.
+      nouvelleEcheance.prime = montantEcheance; // ou .toString() si votre colonne est de type string      
+      nouvelleEcheance.numeroTranche = i + 1;
+      nouvelleEcheance.deviseId = quittance.deviseId;
+      nouvelleEcheance.coursDevise = quittance.coursDevise;
+
+      echeancesToSave.push(nouvelleEcheance);
+    }
+
+    // 7. Sauvegarde groupée (plus performant)
+    return await this.repository.save(echeancesToSave);
   }
 }
