@@ -81,7 +81,7 @@ export class QuittancePlacement extends BaseEntity {
 
 
     ///////////////// RELATION
-  @ManyToOne(() => QuittanceTranche , { eager:false, onDelete:'CASCADE' })
+  @ManyToOne(() => QuittanceTranche , { eager:true, onDelete:'CASCADE' })
   @JoinColumn({ name: 'quittance_tranche_id' })
   quittanceTranche!: QuittanceTranche;
   @Column({ name: 'quittance_tranche_id' , nullable:true })
