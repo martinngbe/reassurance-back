@@ -162,7 +162,7 @@ export class QuittanceController extends CrudController<Quittance, CreateQuittan
     const quittanceContext = await this.quittanceService.printQuittanceSingle(id);
     
     const html = this.pdfService.buildQuittanceSingleHtml(quittanceContext);
-    console.log(' html:',html) 
+    console.log('>>>>>> html:',html) 
     const filename = `Quittance-${quittanceContext.numero}.pdf`;
     const pdfBuffer = await this.pdfService.generatePdf(html, filename);
 

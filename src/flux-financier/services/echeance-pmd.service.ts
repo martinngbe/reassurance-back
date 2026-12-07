@@ -84,7 +84,7 @@ export class EcheancePmdService extends CrudService<EcheancePmd> {
 
   async genererEcheancesPmd(   
     quittanceId: number,
-     numeroDuMois: number,
+    numeroDuMois: number,
   ): Promise<EcheancePmd[]> {
     // 1. Validation du mois
     if (numeroDuMois < 1 || numeroDuMois > 12) {
@@ -135,7 +135,11 @@ export class EcheancePmdService extends CrudService<EcheancePmd> {
       
     const intervalleMois = 12 / nombreEcheance;
    // const anneeDepart = new Date().getFullYear(); // Ou quittance.dateEffet.getFullYear()
-   const anneeDepart = quittance.dateEffet ? quittance.dateEffet.getFullYear() :  new Date().getFullYear();
+   //const anneeDepart = quittance.dateEffet ? quittance.dateEffet.getFullYear() :  new Date().getFullYear();
+    const dateEffet = this.toDate(quittance.dateEffet);
+    const anneeDepart = dateEffet
+      ? dateEffet.getFullYear()
+      : new Date().getFullYear();
 
     const echeancesToSave: EcheancePmd[] = [];
     let montantCumule = new Decimal(0);
@@ -174,13 +178,24 @@ export class EcheancePmdService extends CrudService<EcheancePmd> {
       // Utilisez .toNumber() ou .toString() pour éviter les erreurs de sérialisation.
       nouvelleEcheance.prime = montantEcheance; // ou .toString() si votre colonne est de type string      
       nouvelleEcheance.numeroTranche = i + 1;
+      nouvelleEcheance.periode = `Période N°${i + 1}` ;
       nouvelleEcheance.deviseId = quittance.deviseId;
       nouvelleEcheance.coursDevise = quittance.coursDevise;
 
       echeancesToSave.push(nouvelleEcheance);
-    }
+    }//for (let i = 0; i < nombreEcheance; i++)
 
     // 7. Sauvegarde groupée (plus performant)
     return await this.repository.save(echeancesToSave);
+  }
+
+  private  toDate(value) {
+        if (!value) return null;
+        if (value instanceof Date) return isNaN(value.getTime()) ? null : value;
+        if (typeof value === 'string' || typeof value === 'number') {
+          const d = new Date(value);
+          return isNaN(d.getTime()) ? null : d;
+        }
+        return null;
   }
 }

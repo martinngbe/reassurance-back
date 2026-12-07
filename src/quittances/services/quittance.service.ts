@@ -12,6 +12,7 @@ import Decimal from 'decimal.js';
 import { formatDecimal, formatDate } from 'src/common/utilitaire/formatters';
 import { fail } from 'node:assert';
 import { failure } from 'src/common/helper/response.helper';
+import { EcheancePmd } from 'src/flux-financier/entities/echeance-pmd.entity';
 
 
 
@@ -115,6 +116,8 @@ async create(dto: CreateQuittanceDto): Promise<Quittance> {
         'police.acteurCourtier',
         'devise',
         'mouvement',
+        'echeancesPmd',
+        'echeancesPmd.devise',
         'quittanceTranches',
         'quittanceTranches.quittancePlacements',
         'quittanceTranches.quittancePlacements.naturePlacement',
@@ -150,6 +153,8 @@ async create(dto: CreateQuittanceDto): Promise<Quittance> {
 
     const totalPrimeNette = (quittance.quittancePlacements ?? [])
       .reduce((sum, p) => sum.plus(p.primeNette ?? 0), new Decimal(0));
+    const totalPrimeEcheancePmd = (quittance.echeancesPmd ?? [])
+      .reduce((sum, p) => sum.plus(p.prime ?? 0), new Decimal(0));
 
     // 4. Construction du contexte pour Handlebars
     const context = {
@@ -264,6 +269,16 @@ async create(dto: CreateQuittanceDto): Promise<Quittance> {
           taxeSurPrime: formatDecimal(p.taxeSurPrime),
           taxeSurCommission: formatDecimal(p.taxeSurCommission),
         })),
+
+        /////////////////////////////
+        ////// EHEANCE PMD
+        /////////////////////////////
+        echeancesPmd: (quittance.echeancesPmd ?? []).map((p) => ({
+          ...p,
+          dateEcheance: formatDate(p.dateEcheance),         
+          prime: formatDecimal(p.prime),         
+        })),
+
       },
 
       // Flags nature d'offre
@@ -279,17 +294,21 @@ async create(dto: CreateQuittanceDto): Promise<Quittance> {
       totalPrimeTranche: formatDecimal(totalPrimeTranche),
       totalPrimeCedee: formatDecimal(totalPrimeCedee),
       totalPrimeNette: formatDecimal(totalPrimeNette),
-
+      totalPrimeEcheancePmd: formatDecimal(totalPrimeEcheancePmd),
       dateGeneration: new Date().toLocaleDateString('fr-FR'),
     };
-
+/*
     console.log('printQuittanceSingle — contexte prêt', {
       quittanceId,
       tranches: context.quittance.quittanceTranches.length,
       placements: context.quittance.quittancePlacements.length,
+      echeancesPmd: context.quittance.echeancesPmd.length,
       totalPrimeCedee: context.totalPrimeCedee,
       totalPrimeNette: context.totalPrimeNette,
     });
+*/
+    console.log('____ QuittanceService.printQuittanceSingle quittance:', quittance);
+    console.log('printQuittanceSingle — contexte:',context);
 
     // 5. Appel au service PDF (décommentez selon votre implémentation)
     // return this.pdfService.renderTemplate('quittance-single', context);

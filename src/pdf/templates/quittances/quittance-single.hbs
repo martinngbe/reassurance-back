@@ -126,6 +126,16 @@
   .tranches-table th:nth-child(5), .tranches-table td:nth-child(5) { width: 15%; text-align: center; }
   .tranches-table th:nth-child(6), .tranches-table td:nth-child(6) { width: 20%; text-align: right; }
 
+
+
+  /* --- Largeurs colonnes : EchéancePmd --- */
+    .echeancesPmd-table th:nth-child(1), .echeancesPmd-table td:nth-child(1) { width: 05%; }
+    .echeancesPmd-table th:nth-child(2), .echeancesPmd-table td:nth-child(2) { width: 15%; }
+    .echeancesPmd-table th:nth-child(3), .echeancesPmd-table td:nth-child(3) { width: 25%; }
+     /*.echeancesPmd-table th:nth-child(4), .echeancesPmd-table td:nth-child(4) { width: 10%; }
+   .echeancesPmd-table th:nth-child(5), .echeancesPmd-table td:nth-child(5) { width: 10%; text-align: right; }*/
+    .echeancesPmd-table th:nth-child(5), .echeancesPmd-table td:nth-child(5) { width: 55%; text-align: right; }
+
   /* --- Table Police spécifique --- */
   .section .police-table {
     width: 100%;
@@ -219,246 +229,297 @@
 </style>
 </head>
 <body>
-<div class="page">
+      <div class="page">
 
-  <!-- ============================================
-       EN-TÊTE : Numéro, Police, Badges
-       ============================================ -->
-  <div class="quittance-header">
-    <div>
-      <h1 class="quittance-number">QUITTANCE N° {{quittance.numero}}</h1>
-      <p>{{quittance.mouvement.libelle}}</p>
-    </div>
-    <div class="quittance-badges">
-      {{#if quittance.isAnnule}}
-        <span class="badge-status badge-annulee majuscules">Annulée</span>
-      {{else}}
-        <span class="badge-status badge-active">Active</span>
-      {{/if}}
-      <span class="badge-status">{{quittance.devise.code}}</span>
-      <span class="badge-status">Cours : {{quittance.coursDevise}}</span>
-    </div>
-  </div>
-
-  <main class="content">
-
-    <!-- ============================================
-         POLICE
-         ============================================ -->
-    <section class="section">
-      <h2 class="section-title">Police N°{{quittance.police.numero}}</h2>
-      <div class="quittance-badges">
-        {{#if quittance.police.isCession}}
-          <span class="badge-status badge-active">CESSION</span>
-        {{else}}
-          <span class="badge-status badge-active">ACCEPTATION</span>
-        {{/if}}
-        {{#if quittance.police.isFac}}
-          <span class="badge-status badge-active">Facultative</span>
-        {{else}}
-          <span class="badge-status badge-active majuscules">Traité</span>
-        {{/if}}
-        {{#if quittance.police.isIard}}
-          <span class="badge-status badge-active">IARD</span>
-        {{else}}
-          <span class="badge-status badge-active">VIE</span>
-        {{/if}}
-      </div>
-      <table class="info-grid police-table">
-        <tr>
-          <td class="police-label">Nature offre</td>
-          <td class="police-value">{{quittance.police.natureOffre.libelle}}</td>
-        </tr>
-        <tr>
-          <td class="police-label">Sous Branche</td>
-          <td class="police-value">{{quittance.police.sousBranche.libelle}}</td>
-        </tr>
-        <tr>
-          <td class="police-label">Cédante</td>
-          <td class="police-value">{{quittance.police.acteurCedante.raisonSociale}}</td>
-        </tr>
-        <tr>
-          <td class="police-label">Courtier</td>
-          <td class="police-value">{{quittance.police.acteurCourtier.raisonSociale}}</td>
-        </tr>
-      </table>
-    </section>
-
-    <!-- ============================================
-         ÉMISSION
-         ============================================ -->
-    <section class="section">
-      <h2 class="section-title">Émission</h2>
-      <table class="info-grid">
-        <tr>
-          <th>Date d'émission</th>
-          <td>{{quittance.dateEmissionFormatee}}</td>
-          <th>Date d'effet</th>
-          <td>{{#if quittance.dateEffet}}{{quittance.dateEffetFormatee}}{{else}}<span class="empty">—</span>{{/if}}</td>
-        </tr>
-        <tr>
-          <th>Date d'échéance</th>
-          <td>{{#if quittance.dateEcheance}}{{quittance.dateEcheanceFormatee}}{{else}}<span class="empty">—</span>{{/if}}</td>
-          <th>Avis d'échéance</th>
-          <td class="amount">{{quittance.avisEcheance}} jours</td>
-        </tr>
-        <tr>
-          <th>Nbre Échéance PMD</th>
-          <td class="amount">{{quittance.nombreEcheancePmd}}</td>
-          <th>Nbre Tranche</th>
-          <td class="amount">{{quittance.nombreTranche}}</td>
-        </tr>
-        <tr>
-          <th>Avis sinistre</th>
-          <td class="amount">{{quittance.avisSinistre}}</td>
-          <th>Sinistre au comptant</th>
-          <td class="amount">{{quittance.sinistreAuComptant}}</td>
-        </tr>
-      </table>
-    </section>
-
-    <!-- ============================================
-         CAPITAUX & RISQUES
-         ============================================ -->
-    <section class="section">
-      <h2 class="section-title">Capitaux & Risques</h2>
-      {{#if isEdp}}
-        <table class="info-grid">
-          <tr>
-            <th>Conservation</th>
-            <td class="amount">{{quittance.conservation}}</td>
-            <th>Capacité</th>
-            <td class="amount">{{quittance.capacite}}</td>
-          </tr>
-        </table>
-      {{/if}}
-      {{#if isXs}}
-        <table class="info-grid">
-          <tr>
-            <th>Portée</th>
-            <td class="amount">{{quittance.portee}}</td>
-            <th>Priorité</th>
-            <td class="amount">{{quittance.priorite}}</td>
-          </tr>
-        </table>
-      {{/if}}
-    </section>
-
-    <!-- ============================================
-         PRIMES & COMMISSIONS (synthèse)
-         ============================================ -->
-    <section class="section">
-      <h2 class="section-title">Primes & Commissions</h2>
-      {{#if isXs}}
-        <table class="info-grid">
-          <tr>
-            <th>Estimation Prime</th>
-            <td class="amount">{{quittance.estimationPrime}}</td>
-            <th></th>
-            <td class="amount"></td>
-          </tr>
-        </table>
-      {{else}}
-        <p class="empty">Aucune prime enregistrée</p>
-      {{/if}}
-    </section>
-
-    <!-- ============================================
-         FLUX FINANCIER — TRANCHE + PLACEMENTS
-         ============================================ -->
-     <div class="paysage-section page-break-before">
-      <h2 class="section-title">Flux financier — Répartition par tranche</h2>
-
-      {{#if quittance.quittanceTranches.length}}
-
-        {{#each quittance.quittanceTranches}}
-        <div class="tranche-bloc">
-
-          <!-- En-tête de la tranche -->
-          <div class="tranche-bloc-header">
-            <h3 class="tranche-bloc-title">Tranche N° {{this.numeroTranche}}</h3>
-            <div class="tranche-bloc-meta">
-              Priorité : <strong>{{this.priorite}}</strong> &nbsp;|&nbsp;
-              Portée : <strong>{{this.portee}}</strong> &nbsp;|&nbsp;
-              Est. prime : <strong>{{this.estimationPrime}}</strong> &nbsp;|&nbsp;
-              Taux prime : <strong>{{this.tauxPrime}} %</strong> &nbsp;|&nbsp;
-              Prime tranche : <strong>{{this.primeTranche}}</strong>
+        <!-- ============================================
+            EN-TÊTE : Numéro, Police, Badges
+            ============================================ -->
+            <div class="quittance-header">
+              <div>
+                <h1 class="quittance-number">QUITTANCE N° {{quittance.numero}}</h1>
+                <p>{{quittance.mouvement.libelle}}</p>
+              </div>
+              <div class="quittance-badges">
+                {{#if quittance.isAnnule}}
+                  <span class="badge-status badge-annulee majuscules">Annulée</span>
+                {{else}}
+                  <span class="badge-status badge-active">Active</span>
+                {{/if}}
+                <span class="badge-status">{{quittance.devise.code}}</span>
+                <span class="badge-status">Cours : {{quittance.coursDevise}}</span>
+              </div>
             </div>
-          </div>
 
-          <!-- Placements rattachés à cette tranche -->
-          <p class="tranche-subtitle">Placements (sécurité) — {{this.quittancePlacements.length}} ligne(s)</p>
+              <main class="content">
 
-          {{#if this.quittancePlacements.length}}
-            <table class="data-table placements-table">
-              <thead>
-                <tr>
-                  <th>Rétrocessionnaire</th>
-                  <th>N° RAT</th>
-                  <th>Nature</th>
-                  <th>Taux Cession</th>
-                  <th>Estimation Prime</th>
-                  <th>Prime Cédée</th>
-                  <th>Commission</th>
-                  <th>Prime Nette</th>
-                </tr>
-              </thead>
-              <tbody>
-                {{#each this.quittancePlacements}}
-                <tr>
-                  <td class="strong">{{#if this.acteur}}{{this.acteur.sigle}}{{else}}—{{/if}}</td>
-                  <td>{{this.numero}}</td>
-                  <td>{{#if this.naturePlacement}}{{this.naturePlacement.libelle}}{{else}}—{{/if}}</td>
-                  <td class="amount">{{this.tauxCession}} %</td>
-                  <td class="amount">{{this.estimationPrime}}</td>
-                  <td class="amount">{{this.primeCedee}}</td>
-                  <td class="amount">{{this.commissionFixe}}</td>
-                  <td class="amount">{{this.primeNette}}</td>
-                </tr>
-                {{/each}}
-              </tbody>
-              <tfoot>
-                <tr class="table-total">
-                  <td colspan="5" style="text-align:right;">
-                    Sous-total tranche N° {{this.numeroTranche}}
-                  </td>
-                  <td class="amount">{{this.totalPrimeCedee}}</td>
-                  <td class="amount">—</td>
-                  <td class="amount">{{this.totalPrimeNette}}</td>
-                </tr>
-              </tfoot>
-            </table>
-          {{else}}
-            <p class="empty">Aucun placement enregistré pour cette tranche.</p>
-          {{/if}}
+                <!-- ============================================
+                    POLICE
+                    ============================================ -->
+                <section class="section">
+                  <h2 class="section-title">Police N°{{quittance.police.numero}}</h2>
+                  <div class="quittance-badges">
+                    {{#if quittance.police.isCession}}
+                      <span class="badge-status badge-active">CESSION</span>
+                    {{else}}
+                      <span class="badge-status badge-active">ACCEPTATION</span>
+                    {{/if}}
+                    {{#if quittance.police.isFac}}
+                      <span class="badge-status badge-active">Facultative</span>
+                    {{else}}
+                      <span class="badge-status badge-active majuscules">Traité</span>
+                    {{/if}}
+                    {{#if quittance.police.isIard}}
+                      <span class="badge-status badge-active">IARD</span>
+                    {{else}}
+                      <span class="badge-status badge-active">VIE</span>
+                    {{/if}}
+                  </div>
+                  <table class="info-grid police-table">
+                    <tr>
+                      <td class="police-label">Nature offre</td>
+                      <td class="police-value">{{quittance.police.natureOffre.libelle}}</td>
+                    </tr>
+                    <tr>
+                      <td class="police-label">Sous Branche</td>
+                      <td class="police-value">{{quittance.police.sousBranche.libelle}}</td>
+                    </tr>
+                    <tr>
+                      <td class="police-label">Cédante</td>
+                      <td class="police-value">{{quittance.police.acteurCedante.raisonSociale}}</td>
+                    </tr>
+                    <tr>
+                      <td class="police-label">Courtier</td>
+                      <td class="police-value">{{quittance.police.acteurCourtier.raisonSociale}}</td>
+                    </tr>
+                  </table>
+                </section>
 
-        </div>
-        {{/each}}
+                <!-- ============================================
+                    ÉMISSION
+                    ============================================ -->
+                <section class="section">
+                  <h2 class="section-title">Émission</h2>
+                  <table class="info-grid">
+                    <tr>
+                      <th>Date d'émission</th>
+                      <td>{{quittance.dateEmissionFormatee}}</td>
+                      <th>Date d'effet</th>
+                      <td>{{#if quittance.dateEffet}}{{quittance.dateEffetFormatee}}{{else}}<span class="empty">—</span>{{/if}}</td>
+                    </tr>
+                    <tr>
+                      <th>Date d'échéance</th>
+                      <td>{{#if quittance.dateEcheance}}{{quittance.dateEcheanceFormatee}}{{else}}<span class="empty">—</span>{{/if}}</td>
+                      <th>Avis d'échéance</th>
+                      <td class="amount">{{quittance.avisEcheance}} jours</td>
+                    </tr>
+                    <tr>
+                      <th>Nbre Échéance PMD</th>
+                      <td class="amount">{{quittance.nombreEcheancePmd}}</td>
+                      <th>Nbre Tranche</th>
+                      <td class="amount">{{quittance.nombreTranche}}</td>
+                    </tr>
+                    <tr>
+                      <th>Avis sinistre</th>
+                      <td class="amount">{{quittance.avisSinistre}}</td>
+                      <th>Sinistre au comptant</th>
+                      <td class="amount">{{quittance.sinistreAuComptant}}</td>
+                    </tr>
+                  </table>
+                </section>
 
-        <!-- Total global du flux financier -->
-        <table class="data-table" style="margin-top:20px;">
-          <tfoot>
-            <tr class="table-total">
-              <td style="text-align:right; font-weight:bold;">
-                TOTAL GÉNÉRAL — {{quittance.quittanceTranches.length}} tranche(s)
-              </td>
-              <td class="amount">{{totalPrimeTranche}}</td>
-              <td class="amount">{{totalPrimeCedee}}</td>
-              <td class="amount">{{totalPrimeNette}}</td>
-            </tr>
-          </tfoot>
-        </table>
+                <!-- ============================================
+                    CAPITAUX & RISQUES
+                    ============================================ -->
+                <section class="section">
+                  <h2 class="section-title">Capitaux & Risques</h2>
+                  {{#if isEdp}}
+                    <table class="info-grid">
+                      <tr>
+                        <th>Conservation</th>
+                        <td class="amount">{{quittance.conservation}}</td>
+                        <th>Capacité</th>
+                        <td class="amount">{{quittance.capacite}}</td>
+                      </tr>
+                    </table>
+                  {{/if}}
+                  {{#if isXs}}
+                    <table class="info-grid">
+                      <tr>
+                        <th>Portée</th>
+                        <td class="amount">{{quittance.portee}}</td>
+                        <th>Priorité</th>
+                        <td class="amount">{{quittance.priorite}}</td>
+                      </tr>
+                    </table>
+                  {{/if}}
+                </section>
 
-      {{else}}
-        <p class="empty">Aucune tranche enregistrée pour cette quittance.</p>
-      {{/if}}
-    </section>
+                <!-- ============================================
+                    PRIMES & COMMISSIONS (synthèse)
+                    ============================================ -->
+                <section class="section">
+                  <h2 class="section-title">Primes & Commissions</h2>
+                  {{#if isXs}}
+                    <table class="info-grid">
+                      <tr>
+                        <th>Estimation Prime</th>
+                        <td class="amount">{{quittance.estimationPrime}}</td>
+                        <th></th>
+                        <td class="amount"></td>
+                      </tr>
+                    </table>
+                  {{else}}
+                    <p class="empty">Aucune prime enregistrée</p>
+                  {{/if}}
+                </section>
 
-    <footer class="footer">
-      Quittance N° {{quittance.numero}} — Document généré le {{dateGeneration}} — Consultation Interne
-    </footer>
+                <!-- ============================================
+                    FLUX FINANCIER — TRANCHE + PLACEMENTS + PMD
+                    ============================================ -->
+                <div class="paysage-section page-break-before">
+                          <h2 class="section-title">Flux financier </h2>
 
-  </main>
-</div>
+                              <!-- 
+                                ============
+                                TRANCHE 
+                                ============ 
+                              -->
+                          {{#if quittance.quittanceTranches.length}}
+                                <h2 class="section-title"> Répartition par tranche</h2>
+                            {{#each quittance.quittanceTranches}}
+                            <div class="tranche-bloc">
+
+                              <!-- En-tête de la tranche -->
+                              <div class="tranche-bloc-header">
+                                <h3 class="tranche-bloc-title">Tranche N° {{this.numeroTranche}}</h3>
+                                <div class="tranche-bloc-meta">
+                                  Priorité : <strong>{{this.priorite}}</strong> &nbsp;|&nbsp;
+                                  Portée : <strong>{{this.portee}}</strong> &nbsp;|&nbsp;
+                                  Est. prime : <strong>{{this.estimationPrime}}</strong> &nbsp;|&nbsp;
+                                  Taux prime : <strong>{{this.tauxPrime}} %</strong> &nbsp;|&nbsp;
+                                  Prime tranche : <strong>{{this.primeTranche}}</strong>
+                                </div>
+                              </div>
+
+                              <!-- Placements rattachés à cette tranche -->
+                              <p class="tranche-subtitle">Placements (sécurité) — {{this.quittancePlacements.length}} ligne(s)</p>
+
+                              {{#if this.quittancePlacements.length}}
+                                <table class="data-table placements-table">
+                                  <thead>
+                                    <tr>
+                                      <th>Rétrocessionnaire</th>
+                                      <th>N° RAT</th>
+                                      <th>Nature</th>
+                                      <th>Taux Cession</th>
+                                      <th>Estimation Prime</th>
+                                      <th>Prime Cédée</th>
+                                      <th>Commission</th>
+                                      <th>Prime Nette</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {{#each this.quittancePlacements}}
+                                    <tr>
+                                      <td class="strong">{{#if this.acteur}}{{this.acteur.sigle}}{{else}}—{{/if}}</td>
+                                      <td>{{this.numero}}</td>
+                                      <td>{{#if this.naturePlacement}}{{this.naturePlacement.libelle}}{{else}}—{{/if}}</td>
+                                      <td class="amount">{{this.tauxCession}} %</td>
+                                      <td class="amount">{{this.estimationPrime}}</td>
+                                      <td class="amount">{{this.primeCedee}}</td>
+                                      <td class="amount">{{this.commissionFixe}}</td>
+                                      <td class="amount">{{this.primeNette}}</td>
+                                    </tr>
+                                    {{/each}}
+                                  </tbody>
+                                  <tfoot>
+                                    <tr class="table-total">
+                                      <td colspan="5" style="text-align:right;">
+                                        Sous-total tranche N° {{this.numeroTranche}}
+                                      </td>
+                                      <td class="amount">{{this.totalPrimeCedee}}</td>
+                                      <td class="amount">—</td>
+                                      <td class="amount">{{this.totalPrimeNette}}</td>
+                                    </tr>
+                                  </tfoot>
+                                </table>
+                              {{else}}
+                                <p class="empty">Aucun placement enregistré pour cette tranche.</p>
+                              {{/if}}
+
+                            </div>
+                            {{/each}}
+
+                            <!-- Total global du flux financier -->
+                            <table class="data-table" style="margin-top:20px;">
+                              <tfoot>
+                                <tr class="table-total">
+                                  <td style="text-align:right; font-weight:bold;">
+                                    TOTAL GÉNÉRAL — {{quittance.quittanceTranches.length}} tranche(s)
+                                  </td>
+                                  <td class="amount">{{totalPrimeTranche}}</td>
+                                  <td class="amount">{{totalPrimeCedee}}</td>
+                                  <td class="amount">{{totalPrimeNette}}</td>
+                                </tr>
+                              </tfoot>
+                            </table>
+
+                          {{else}}
+                            <p class="empty">Aucune tranche enregistrée pour cette quittance.</p>
+                          {{/if}}
+                      
+
+                          <div class="tranche-bloc">
+                          
+                                <h2  class="section-title">
+                                  Echéance PMD  — {{ quittance.echeancesPmd.length}} ligne(s)
+                                </h2>
+
+                            
+                                <table class="data-table echeancesPmd-table">
+                                <thead>
+                                  <tr>
+                                    
+                                    <th>N° </th>
+                                    <th>Période</th>
+                                    <th>Date échéance</th>                                    
+                                    <!--th>Devise</th>
+                                    <th>Cours devise</th-->
+                                    <th  style="text-align:right;">Prme</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {{#each quittance.echeancesPmd}}
+                                      <tr>
+                                        <td class="strong">{{this.numeroTranche}}</td>
+                                        <td>{{this.periode}}</td>
+                                        <td  class="strong">{{this.dateEcheance}}</td>                          
+                                        <!--td >{{this.devise}}</td>
+                                        <td class="amount">{{this.coursDevise}}</td-->
+                                        <td class="amount">{{this.prime}}</td>
+                                      </tr>
+                                  {{/each}}
+                                </tbody>
+                                <tfoot>
+                                  <tr class="table-total">
+                                    <td colspan="3" style="text-align:right;">
+                                      Sous-total 
+                                    </td>
+                                    <td class="amount">{{totalPrimeEcheancePmd}}</td>
+                                    
+                                  </tr>
+                                </tfoot>
+                                </table>
+                          </div>
+                        
+
+                </div>
+
+                <footer class="footer">
+                  Quittance N° {{quittance.numero}} — Document généré le {{dateGeneration}} — Consultation Interne
+                </footer>
+
+              </main>
+      </div>
 </body>
 </html>
