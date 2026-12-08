@@ -17,12 +17,33 @@ import { CompteService } from '../services/compte.service';
 export class CompteController extends CrudController<Compte, CreateCompteDto, UpdateCompteDto> {
   constructor(private readonly compteService: CompteService) {super(compteService);}
 
-  protected buildOptions(query: any): FindManyOptions<Compte> {
-    const options: FindManyOptions<Compte> = {
-      where: {},
-      order: { createdAt: 'DESC' }, // Tri par défaut
-    };
-    return options;
-  }
+   // les quittanceCessions seront affichées par ordre de la plus récentes
+   protected buildOptions(query: any): FindManyOptions<Compte> {
+          const baseSort: any = {createdAt: 'ASC'};// Tri par défaut
+             const options: FindManyOptions<Compte> = {
+               where: {},
+               order: {}, 
+             };
+  
+      if( query.sortKey && query.sortDirection){          
+          options.order ={ [query.sortKey]: `${query.sortDirection}`}
+      }else {
+        options.order = baseSort
+      }
+  
+      // 3. Filtres exacts (AND)
+      const baseWhere: any = {};
+      // filtre sur un champs spécifique; Tableau de conditions
+       if (query.quittanceId) {
+        baseWhere.quittance = { id: parseInt(query.quittanceId, 10) };
+      }
+    
+
+      options.where = baseWhere;
+      console.log("options:", options);
+      
+          
+      return options;
+    }
 
 }

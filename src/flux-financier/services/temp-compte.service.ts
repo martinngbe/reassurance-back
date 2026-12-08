@@ -86,7 +86,7 @@ export class TempCompteService extends CrudService<TempCompte> {
           /// //////////////////////////////////////////
           /// FIN
           /// //////////////////////////////////////////
-          const nouveauCompte = this.compteRepo.create({
+          const nouveauCompte = tx.getRepository(Compte).create({
               numero: numero,
               deviseId: tpCompte.deviseId,
               coursDevise: tpCompte.coursDevise.toNumber(),
@@ -102,12 +102,13 @@ export class TempCompteService extends CrudService<TempCompte> {
                   nouveauCompte.createdBy = userId;
                   nouveauCompte.updatedBy = userId;
                 }
-      const compteSauvegarde = await  this.compteRepo.save(nouveauCompte);
+      const compteSauvegarde = await   tx.getRepository(Compte).save(nouveauCompte);
 
       // 3. Transférer les TempCompteDetail vers CompteDetail
       if (tpCompte.compteDetails && tpCompte.compteDetails.length > 0) {
         const nouveauxDetails = tpCompte.compteDetails.map((tempDetail) => {
-          const newDetail = this.compteDetailRepo.create({
+
+          const newDetail =  tx.getRepository(CompteDetail).create({
             deviseId: tempDetail.deviseId,
             coursDevise: tempDetail.coursDevise,
             debit: tempDetail.debit,
@@ -126,7 +127,7 @@ export class TempCompteService extends CrudService<TempCompte> {
           
           return newDetail;
         });
-        await  this.compteDetailRepo.save(nouveauxDetails);
+        await  tx.getRepository(CompteDetail).save(nouveauxDetails);
       }
 
       // 4. Supprimer le TempCompte original

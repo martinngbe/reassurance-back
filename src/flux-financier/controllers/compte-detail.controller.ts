@@ -17,12 +17,32 @@ import { CompteDetail } from '../entities/compte-detail.entity';
 export class CompteDetailController extends CrudController<CompteDetail, CreateCompteDetailDto, UpdateCompteDetailDto> {
   constructor(private readonly compteDetailService: CompteDetailService) {super(compteDetailService);}
 
-  protected buildOptions(query: any): FindManyOptions<CompteDetail> {
-    const options: FindManyOptions<CompteDetail> = {
-      where: {},
-      order: { createdAt: 'DESC' }, // Tri par défaut
-    };
-    return options;
-  }
+protected buildOptions(query: any): FindManyOptions<CompteDetail> {
+          const baseSort: any = {createdAt: 'ASC'};// Tri par défaut
+             const options: FindManyOptions<CompteDetail> = {
+               where: {},
+               order: {}, 
+             };
+  
+      if( query.sortKey && query.sortDirection){          
+          options.order ={ [query.sortKey]: `${query.sortDirection}`}
+      }else {
+        options.order = baseSort
+      }
+  
+      // 3. Filtres exacts (AND)
+      const baseWhere: any = {};
+      // filtre sur un champs spécifique; Tableau de conditions
+       if (query.compteId) {
+        baseWhere.compte = { id: parseInt(query.compteId, 10) };
+      }
+    
+
+      options.where = baseWhere;
+      console.log("options:", options);
+      
+          
+      return options;
+    }
 
 }
